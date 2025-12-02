@@ -6,14 +6,19 @@
 package repository;
 
 import java.sql.*;
+import javax.naming.Context;
+import javax.naming.InitialContext;
+import javax.sql.DataSource;
 
 public class DatabaseService {
     private static final String URL = "jdbc:mysql://localhost:3306/";
-    private static final String URL_WITH_DB = "jdbc:mysql://localhost:3306/biblioteca_udb";
+    private static final String URL_WITH_DB = "jdbc:mysql://localhost:3306/biblioteca_udb?useSSL=false&serverTimezone=UTC";
     private static final String USER = "root";
     private static final String PASSWORD = "";
     
     private static DatabaseService instance;
+    private DataSource dataSource;
+    private boolean usandoPool = false;
     
     public static DatabaseService getInstance() {
         if (instance == null) {
@@ -23,15 +28,29 @@ public class DatabaseService {
     }
     
     private DatabaseService() {
-        inicializarBaseDatos();
+        try {
+            Context initContext = new InitialContext();
+            Context envContext = (Context) initContext.lookup("java:comp/env");
+            dataSource = (DataSource) envContext.lookup("jdbc/BibliotecaDB");
+            usandoPool = true;
+            System.out.println("Pool de conexiones configurado correctamente");
+        } catch (Exception e) {
+            System.out.println("Pool no disponible, usando conexion directa: " + e.getMessage());
+            usandoPool = false;
+            inicializarBaseDatos();
+        }
     }
     
     public Connection getConnection() throws SQLException {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            return DriverManager.getConnection(URL_WITH_DB, USER, PASSWORD);
-        } catch (ClassNotFoundException e) {
-            throw new SQLException("Driver MySQL no encontrado", e);
+        if (usandoPool && dataSource != null) {
+            return dataSource.getConnection();
+        } else {
+            try {
+                Class.forName("com.mysql.cj.jdbc.Driver");
+                return DriverManager.getConnection(URL_WITH_DB, USER, PASSWORD);
+            } catch (ClassNotFoundException e) {
+                throw new SQLException("Driver MySQL no encontrado", e);
+            }
         }
     }
     
@@ -46,12 +65,10 @@ public class DatabaseService {
     
     private void inicializarBaseDatos() {
         try {
-            // Primero verificar/crear la base de datos
             crearBaseDeDatosSiNoExiste();
             
-            // Luego crear las tablas
             try (Connection conn = getConnection()) {
-                System.out.println("✅ Conexión a MySQL establecida correctamente");
+                System.out.println("Conexion a MySQL establecida");
                 
                 if (!existeTabla(conn, "usuarios")) {
                     crearTablas(conn);
@@ -60,7 +77,7 @@ public class DatabaseService {
             }
             
         } catch (SQLException e) {
-            System.err.println("❌ Error al inicializar base de datos: " + e.getMessage());
+            System.err.println("Error al inicializar base de datos: " + e.getMessage());
         }
     }
     
@@ -68,11 +85,9 @@ public class DatabaseService {
         try (Connection conn = getConnectionWithoutDB();
              Statement stmt = conn.createStatement()) {
             
-            // Crear la base de datos si no existe
             String crearBD = "CREATE DATABASE IF NOT EXISTS biblioteca_udb";
             stmt.execute(crearBD);
-            System.out.println("✅ Base de datos 'biblioteca_udb' verificada/creada");
-            
+            System.out.println("Base de datos biblioteca_udb verificada/creada");
         }
     }
     
@@ -86,9 +101,8 @@ public class DatabaseService {
     }
     
     private void crearTablas(Connection conn) throws SQLException {
-        System.out.println("📋 Creando tablas...");
+        System.out.println("Creando tablas...");
         
-        // Tabla usuarios
         String crearUsuarios = "CREATE TABLE usuarios (" +
                 "id INT PRIMARY KEY AUTO_INCREMENT, " +
                 "nombre VARCHAR(100) NOT NULL, " +
@@ -100,7 +114,6 @@ public class DatabaseService {
                 "fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                 ")";
         
-        // Tabla ejemplares
         String crearEjemplares = "CREATE TABLE ejemplares (" +
                 "id INT PRIMARY KEY AUTO_INCREMENT, " +
                 "titulo VARCHAR(200) NOT NULL, " +
@@ -121,7 +134,6 @@ public class DatabaseService {
                 "fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                 ")";
         
-        // Tabla préstamos
         String crearPrestamos = "CREATE TABLE prestamos (" +
                 "id INT PRIMARY KEY AUTO_INCREMENT, " +
                 "id_usuario INT NOT NULL, " +
@@ -135,7 +147,6 @@ public class DatabaseService {
                 "fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                 ")";
         
-        // Tabla configuración
         String crearConfiguracion = "CREATE TABLE configuracion (" +
                 "id INT PRIMARY KEY AUTO_INCREMENT, " +
                 "max_prestamos INT DEFAULT 3, " +
@@ -149,34 +160,31 @@ public class DatabaseService {
             stmt.execute(crearEjemplares);
             stmt.execute(crearPrestamos);
             stmt.execute(crearConfiguracion);
-            System.out.println("✅ Todas las tablas creadas correctamente");
+            System.out.println("Tablas creadas correctamente");
         }
     }
     
     private void insertarDatosPrueba(Connection conn) throws SQLException {
-        System.out.println("📥 Insertando datos de prueba...");
+        System.out.println("Insertando datos de prueba...");
         
-        // Insertar usuarios
         String insertUsuarios = "INSERT INTO usuarios (nombre, email, password, tipo) VALUES " +
                 "('Administrador', 'admin@udb.edu', '1234', 'ADMIN'), " +
                 "('Profesor Carlos', 'profesor@udb.edu', '1234', 'PROFESOR'), " +
-                "('Alumna Ana García', 'alumno@udb.edu', '1234', 'ALUMNO')";
+                "('Alumna Ana Garcia', 'alumno@udb.edu', '1234', 'ALUMNO')";
         
-        // Insertar ejemplares
         String insertEjemplares = "INSERT INTO ejemplares (titulo, tipo, ubicacion, cantidad_total, cantidad_disponible, autor, editorial, isbn, anio) VALUES " +
-                "('Cien años de soledad', 'LIBRO', 'Estante A-15', 5, 5, 'Gabriel García Márquez', 'Sudamericana', '978-8437604947', 1967), " +
+                "('Cien años de soledad', 'LIBRO', 'Estante A-15', 5, 5, 'Gabriel Garcia Marquez', 'Sudamericana', '978-8437604947', 1967), " +
                 "('1984', 'LIBRO', 'Estante A-20', 3, 3, 'George Orwell', 'Debolsillo', '978-0451524935', 1949), " +
                 "('National Geographic', 'REVISTA', 'Estante B-02', 10, 10, NULL, NULL, NULL, NULL), " +
-                "('Historia de la Música Clásica', 'CD', 'Estante C-08', 3, 3, NULL, NULL, NULL, NULL)";
+                "('Historia de la Musica Clasica', 'CD', 'Estante C-08', 3, 3, NULL, NULL, NULL, NULL)";
         
-        // Insertar configuración
         String insertConfiguracion = "INSERT INTO configuracion (max_prestamos, mora_diaria, dias_prestamo) VALUES (3, 2.50, 15)";
         
         try (Statement stmt = conn.createStatement()) {
             stmt.execute(insertUsuarios);
             stmt.execute(insertEjemplares);
             stmt.execute(insertConfiguracion);
-            System.out.println("✅ Datos de prueba insertados correctamente");
+            System.out.println("Datos de prueba insertados");
         }
     }
     
@@ -185,7 +193,7 @@ public class DatabaseService {
             try {
                 conn.close();
             } catch (SQLException e) {
-                System.err.println("Error al cerrar conexión: " + e.getMessage());
+                System.err.println("Error al cerrar conexion: " + e.getMessage());
             }
         }
     }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+To change this license header, choose License Headers in Project Properties.
+To change this template file, choose Tools | Templates
+and open the template in the editor.
+-->
+
+<?xml version="1.0" encoding="UTF-8"?>
+<Context path="/BibliotecaUDB">
+    <Resource name="jdbc/BibliotecaDB" 
+              auth="Container"
+              type="javax.sql.DataSource"
+              maxTotal="100" 
+              maxIdle="30"
+              maxWaitMillis="10000"
+              username="root" 
+              password=""
+              driverClassName="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://localhost:3306/biblioteca_udb?useSSL=false&amp;serverTimezone=UTC"/>
+</Context>
