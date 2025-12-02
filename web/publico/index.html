@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca UDB</title>
+    <link rel="stylesheet" href="../css/estilos.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Biblioteca Universidad Don Bosco</h1>
+            <nav>
+                <a href="index.html">Inicio</a>
+                <a href="buscar.html">Buscar</a>
+                <a href="../login.jsp">Ingresar</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <h2>Catalogo en Linea</h2>
+            <p>Busque libros, revistas, tesis y materiales educativos</p>
+            
+            <div class="busqueda-simple">
+                <form action="../BuscarServlet" method="GET">
+                    <input type="text" name="termino" placeholder="Buscar por titulo, autor, tema...">
+                    <button type="submit">Buscar</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="categorias">
+            <h3>Explorar por Categorias</h3>
+            <div class="categorias-grid">
+                <div class="categoria">
+                    <h4>Libros</h4>
+                    <p>Coleccion completa de libros academicos</p>
+                </div>
+                <div class="categoria">
+                    <h4>Revistas</h4>
+                    <p>Publicaciones periodicas especializadas</p>
+                </div>
+                <div class="categoria">
+                    <h4>Material Multimedia</h4>
+                    <p>CDs, DVDs y recursos digitales</p>
+                </div>
+                <div class="categoria">
+                    <h4>Tesis</h4>
+                    <p>Trabajos de graduacion e investigacion</p></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 Biblioteca Universidad Don Bosco</p>
+        </div>
+    </footer>
+</body>
+</html>
